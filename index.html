@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0e11" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BOSS TU-3" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <title>BOSS TU-3 Guitar Tuner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/pedal.css" />
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3">
+
+  <div class="w-full max-w-[420px] flex flex-col gap-3">
+
+    <header class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2.5 shadow-lg flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <select id="audioDeviceSelect" aria-label="Microphone Input" class="flex-1 min-w-0 bg-slate-950 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-1.5 border border-slate-800 focus:outline-none focus:border-emerald-500 truncate cursor-pointer">
+          <option value="">Default Microphone</option>
+        </select>
+
+        <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800 shrink-0">
+          <button id="btnModeTune" type="button" class="px-3 py-1 rounded-md text-xs font-bold transition-all bg-emerald-500 text-slate-950">
+            Tune
+          </button>
+          <button id="btnModeIntonate" type="button" class="px-3 py-1 rounded-md text-xs font-bold transition-all text-slate-400 hover:text-white">
+            Intonate
+          </button>
+        </div>
+
+        <button id="btnInstallPwa" type="button" style="display: none;" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-num font-extrabold uppercase tracking-wider bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-300 shadow shrink-0 transition-all">
+          INSTALL
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2.5 px-0.5">
+        <label for="gainSlider" class="text-[11px] font-semibold text-slate-400 shrink-0">Gain</label>
+        <input id="gainSlider" type="range" min="1" max="15" step="0.5" value="3.5" class="gain-slider w-24 shrink-0" />
+        <span id="gainValueLabel" class="text-[11px] font-mono-num font-bold text-slate-300 w-8 shrink-0">3.5x</span>
+
+        <div class="flex-1 h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800/90 p-0.5">
+          <div id="vuFill" class="h-full bg-emerald-400 rounded-full transition-all duration-75" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="hidden text-[11px] text-rose-300 bg-rose-950/70 border border-rose-800/60 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+        <span id="errorBannerText">Microphone access blocked.</span>
+        <button id="btnCloseError" type="button" class="ml-2 font-bold text-rose-200 hover:text-white">&times;</button>
+      </div>
+    </header>
+
+    <main class="relative w-full px-2.5">
+      <div class="absolute left-0 top-36 w-2.5 h-12 jack-nut rounded-l-md"></div>
+      <div class="absolute right-0 top-36 w-2.5 h-12 jack-nut rounded-r-md"></div>
+
+      <div class="boss-chassis w-full rounded-[26px] p-3.5 sm:p-4 flex flex-col justify-between">
+
+        <div class="flex items-center justify-between px-2 mb-1.5">
+          <span class="text-[9px] font-black tracking-widest text-neutral-700">OUTPUT</span>
+          <div class="w-6 h-2.5 rounded-t bg-neutral-800 border border-neutral-950"></div>
+          <span class="text-[9px] font-black tracking-widest text-neutral-700">INPUT</span>
+        </div>
+
+        <div class="tu3-bezel rounded-2xl p-3 flex flex-col gap-2.5">
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div id="pedalCheckLed" class="w-3 h-3 rounded-full check-led-off transition-all duration-150"></div>
+              <span class="text-[10px] font-mono-num font-bold tracking-widest text-neutral-400">CHECK</span>
+            </div>
+
+            <select id="tuningSelect" aria-label="Tuning Preset" class="bg-neutral-900 hover:bg-neutral-800 text-amber-300 text-xs font-mono-num font-bold rounded-lg px-2 py-1 border border-neutral-700/80 focus:outline-none focus:border-amber-400 cursor-pointer">
+              <option value="standard">Standard (EADGBE)</option>
+              <option value="drop_d">Drop D (DADGBE)</option>
+              <option value="eb_standard">Half-Step Down (Eb)</option>
+              <option value="d_standard">Full-Step Down (D)</option>
+              <option value="open_g">Open G (DGDGBD)</option>
+              <option value="open_d">Open D (DADF#AD)</option>
+              <option value="dadgad">DADGAD</option>
+              <option value="chromatic">Chromatic</option>
+            </select>
+          </div>
+
+          <div id="stringLockRow" class="grid grid-cols-7 gap-1"></div>
+
+          <div class="relative w-full pt-0.5">
+            <svg viewBox="0 0 340 116" class="w-full h-auto overflow-visible">
+              <text id="svgLeftScale" x="26" y="100" fill="#64748b" font-size="10" font-weight="700" font-family="JetBrains Mono" text-anchor="middle">-50</text>
+              <text x="170" y="14" fill="#00f57a" font-size="10" font-weight="800" font-family="JetBrains Mono" text-anchor="middle">▼</text>
+              <text id="svgRightScale" x="314" y="100" fill="#64748b" font-size="10" font-weight="700" font-family="JetBrains Mono" text-anchor="middle">+50</text>
+
+              <g id="ledArcGroup"></g>
+
+              <polygon id="guideFlatArrow" points="82,92 98,84 98,100" fill="#2d1215" />
+              <circle id="guideCenterDot" cx="170" cy="92" r="8" fill="#0b291b" stroke="#133b28" stroke-width="1.5" />
+              <polygon id="guideSharpArrow" points="258,92 242,84 242,100" fill="#2d1215" />
+            </svg>
+          </div>
+
+          <div class="bg-black/95 rounded-xl px-3.5 py-2.5 border border-neutral-800/90 flex items-center justify-between">
+            <div class="w-16">
+              <span class="text-[9px] font-bold uppercase tracking-wider text-neutral-500 block">STRING</span>
+              <span id="ledStringNum" class="font-led text-3xl font-bold led-red leading-none mt-0.5 block">-</span>
+            </div>
+
+            <div class="flex items-center justify-center relative">
+              <span class="font-led text-6xl font-bold led-dim select-none absolute pointer-events-none" aria-hidden="true">8</span>
+              <span id="ledNoteChar" class="font-led text-6xl font-bold led-red relative z-10 leading-none">-</span>
+              <div class="flex flex-col gap-1 ml-1.5 relative z-10">
+                <span id="ledSharpBadge" class="text-xs font-mono-num font-black px-1 rounded bg-neutral-900 text-neutral-700">♯</span>
+                <span id="ledFlatBadge" class="text-xs font-mono-num font-black px-1 rounded bg-neutral-900 text-neutral-700">♭</span>
+              </div>
+            </div>
+
+            <div class="w-20 text-right">
+              <span id="ledCentsVal" class="font-mono-num text-lg font-extrabold text-neutral-500 block leading-tight">0c</span>
+              <span id="ledFreqHz" class="font-mono-num text-xs font-semibold text-neutral-500 block mt-0.5">--- Hz</span>
+            </div>
+          </div>
+
+          <div id="intonatePanel" class="hidden flex-col gap-2 pt-1 border-t border-neutral-800/80">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnSlotOpen" type="button" class="bg-neutral-950/90 hover:bg-neutral-900 border border-neutral-800 rounded-xl p-2 text-left transition-all relative overflow-hidden">
+                <div class="flex items-center justify-between text-[10px] font-bold text-sky-400">
+                  <span>1. OPEN</span>
+                  <span id="openTargetHz" class="font-mono-num text-neutral-500">82.4Hz</span>
+                </div>
+                <div id="openSlotValue" class="font-mono-num text-sm font-extrabold text-neutral-400 mt-0.5">
+                  Play open...
+                </div>
+                <div class="w-full h-1 bg-neutral-900 rounded-full overflow-hidden mt-1.5">
+                  <div id="openHoldBar" class="h-full bg-sky-400 transition-all duration-75" style="width: 0%"></div>
+                </div>
+              </button>
+
+              <button id="btnSlotFret12" type="button" class="bg-neutral-950/90 hover:bg-neutral-900 border border-neutral-800 rounded-xl p-2 text-left transition-all relative overflow-hidden">
+                <div class="flex items-center justify-between text-[10px] font-bold text-amber-400">
+                  <span>2. 12TH FRET</span>
+                  <span id="fret12TargetHz" class="font-mono-num text-neutral-500">164.8Hz</span>
+                </div>
+                <div id="fret12SlotValue" class="font-mono-num text-sm font-extrabold text-neutral-400 mt-0.5">
+                  Play 12th...
+                </div>
+                <div class="w-full h-1 bg-neutral-900 rounded-full overflow-hidden mt-1.5">
+                  <div id="fret12HoldBar" class="h-full bg-amber-400 transition-all duration-75" style="width: 0%"></div>
+                </div>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 bg-neutral-950 rounded-lg px-2.5 py-1.5 border border-neutral-800/80">
+              <span id="intonateActionText" class="text-xs font-bold text-neutral-400 truncate">
+                Hold Open note, then 12th fret
+              </span>
+              <button id="btnResetIntonate" type="button" class="text-[11px] font-semibold text-neutral-400 hover:text-white px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 shrink-0">
+                Reset
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <button id="bossFootswitch" type="button" class="boss-footswitch w-full h-36 rounded-2xl p-2.5 mt-3 flex flex-col justify-between cursor-pointer focus:outline-none">
+          <div class="rubber-ribs w-full h-20 rounded-xl border border-neutral-800/80 flex items-center justify-center">
+            <span id="footswitchStateLabel" class="text-[11px] font-mono-num font-extrabold tracking-widest uppercase text-neutral-300 bg-neutral-950/85 px-3 py-1 rounded-md border border-neutral-700">
+              CLICK TO TUNE
+            </span>
+          </div>
+
+          <div class="w-full bg-black rounded-lg py-1.5 px-3 border border-neutral-700 flex items-center justify-between">
+            <span class="text-[11px] font-black tracking-tight text-amber-400 uppercase">Chromatic Tuner</span>
+            <div class="flex items-baseline gap-1">
+              <span class="text-base font-black tracking-widest text-neutral-100 italic">BOSS</span>
+              <span class="text-sm font-black text-red-500 font-mono-num">TU-3</span>
+            </div>
+          </div>
+        </button>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
