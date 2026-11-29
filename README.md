@@ -19,17 +19,3 @@ A browser-based chromatic guitar tuner and 12th-fret intonation workbench styled
 2. **Pitch Detection (`src/dsp/yin.js`):** Runs YIN (Cumulative Mean Normalized Difference Function) over a `4096`-sample window with a sub-harmonic check for low strings (`< 125 Hz`) and parabolic interpolation on the raw difference function `d[tau]` to avoid upward pitch bias at large lags.
 3. **Stabilization (`src/dsp/pitchMatcher.js`):** Applies a 7-frame rolling median filter, EMA smoothing, and a `±68c` Schmitt-trigger hysteresis lock requiring 5 consecutive frames before switching notes.
 4. **Intonation Locking (`src/dsp/intonation.js`):** Waits `220 ms` past the initial pluck transient, collects settled sustain frames (`< 1.8c` frame-to-frame drift), and locks onto the interquartile trimmed mean for repeatable `0.1c` readings.
-
-## Running Locally
-
-Because browsers only expose microphone access (`getUserMedia`) and ES modules over HTTP(S) or `localhost`, serve the folder with any static server rather than opening `index.html` directly from disk:
-
-```bash
-git clone [https://github.com/](https://github.com/)<your-username>/<your-repo>.git
-cd <your-repo>
-
-# Node.js
-npx serve .
-
-# or Python 3
-python3 -m http.server 8000
